@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Jump</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap');
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #120b29, #291147);
+            color: #fff;
+            font-family: 'Kanit', sans-serif;
+            user-select: none;
+            touch-action: manipulation;
+            padding: 20px 0;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            margin: 5px 0;
+            font-size: 36px;
+            background: linear-gradient(45deg, #FF5252, #FFD700, #00E676);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .controls-hint {
+            font-size: 14px;
+            color: #b3b3b3;
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .game-wrapper {
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        canvas {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 230, 118, 0.2);
+        }
+
+        #leaderboard {
+            width: 230px;
+            background: rgba(20, 15, 35, 0.85);
+            border: 2px solid #FFD700;
+            border-radius: 12px;
+            padding: 16px;
+            box-sizing: border-box;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        #leaderboard h3 {
+            margin: 0 0 12px 0;
+            color: #FFD700;
+            font-size: 16px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 10px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .leaderboard-item.rank-1 { color: #FFD700; font-weight: bold; background: rgba(255, 215, 0, 0.15); }
+        .leaderboard-item.rank-2 { color: #E0E0E0; font-weight: bold; }
+        .leaderboard-item.rank-3 { color: #FF9800; font-weight: bold; }
+        .leaderboard-item.current-user { border: 1px dashed #00E676; }
+
+        #loginScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 10, 25, 0.95);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        #loginScreen h2 {
+            margin-bottom: 20px;
+            font-size: 28px;
+            color: #00E676;
+            text-shadow: 0 0 10px rgba(0, 230, 118, 0.5);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .input-group label {
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: #aaa;
+        }
+
+        .input-group input {
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 2px solid #444;
+            background-color: #1a1a2e;
+            color: #fff;
+            font-size: 16px;
+            width: 230px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #00E676;
+            box-shadow: 0 0 10px rgba(0, 230, 118, 0.3);
+        }
+
+        #loginBtn {
+            padding: 12px 35px;
+            margin-top: 15px;
+            background: linear-gradient(45deg, #00E676, #00B0FF);
+            color: #000;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.3s transform, 0.3s box-shadow;
+        }
+
+        #loginBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 230, 118, 0.6);
+        }
+
+        #loginError {
+            color: #FF5252;
+            font-size: 14px;
+            margin-top: 12px;
+            height: 18px;
+        }
+
+        .user-info {
+            font-size: 16px;
+            color: #FFD700;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="user-info" id="userInfoDisplay"></div>
+    <h1>⚡ เกมปัญญษอ่อน <br> เหมือนคนทำ⚡</h1>
+    <div class="controls-hint">[ Spacebar / แตะจอตรงไหนก็ได้ ] กระโดด (กดซ้ำได้ 2 ชั้น) | [ ← / → ] ขยับซ้าย-ขวา | [ ↓ ] ย่อตัว</div>
+    
+    <div class="game-wrapper">
+        <div id="leaderboard">
+            <h3>🏆 TOP 6 SCORES 🏆</h3>
+            <div class="leaderboard-list" id="leaderboardList"></div>
+        </div>
+
+        <div class="game-container">
+            <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+            <div id="loginScreen">
+                <h2>🎮 เข้าสู่ระบบเล่นเกม</h2>
+                <div class="input-group">
+                    <label for="usernameInput">ชื่อผู้เล่น (Username):</label>
+                    <input type="text" id="usernameInput" maxlength="10" placeholder="ตั้งชื่อของคุณ">
+                </div>
+                <div class="input-group">
+                    <label for="passwordInput">รหัสผ่าน (Password):</label>
+                    <input type="password" id="passwordInput" placeholder="รหัสผ่าน">
+                </div>
+                <button id="loginBtn" onclick="handleLogin()">เริ่มลุยเลย!</button>
+                <div id="loginError"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const loginScreen = document.getElementById('loginScreen');
+        const userInfoDisplay = document.getElementById('userInfoDisplay');
+        const loginError = document.getElementById('loginError');
+        const leaderboardList = document.getElementById('leaderboardList');
+
+        const groundY = 360;
+        let score = 0;
+        let gameOver = false;
+        let gameStarted = false;
+
+        let currentUser = null;
+        let usersDB = JSON.parse(localStorage.getItem('jumpGameUsersDB')) || {};
+
+        const restartBtn = { x: 0, y: 350, width: 140, height: 45 };
+        const switchUserBtn = { x: 0, y: 350, width: 140, height: 45 };
+
+        // ผู้เล่น ปรับเอฟเฟกต์และการกระโดด 2 ชั้น
+        const player = {
+            x: 80,
+            y: 280,
+            normalHeight: 40,
+            crouchHeight: 22,
+            width: 35,
+            height: 40,
+            color: '#FF3366',
+            speed: 6,
+            velocityY: 0,
+            gravity: 0.65,
+            jumpPower: -12.5,
+            isGrounded: false,
+            jumpCount: 0,
+            maxJumps: 2,
+            isCrouching: false
+        };
+
+        const keys = { left: false, right: false, down: false };
+        const obstacles = [];
+        const coins = [];
+        const particles = [];
+        const floatingTexts = [];
+        const clouds = [
+            { x: 100, y: 50, speed: 0.5, radius: 30 },
+            { x: 400, y: 80, speed: 0.3, radius: 45 },
+            { x: 700, y: 40, speed: 0.7, radius: 25 }
+        ];
+
+        let obstacleTimer = 0;
+        let coinTimer = 0;
+
+        function renderLeaderboard() {
+            const top6 = getTop6Scores();
+            leaderboardList.innerHTML = '';
+
+            top6.forEach((user, index) => {
+                const item = document.createElement('div');
+                item.className = `leaderboard-item rank-${index + 1}`;
+                let isMe = currentUser && user.name === currentUser.name;
+                if (isMe) item.classList.add('current-user');
+
+                const nameSpan = document.createElement('span');
+                nameSpan.innerText = `${index + 1}. ${user.name}${isMe ? ' (คุณ)' : ''}`;
+
+                const scoreSpan = document.createElement('span');
+                scoreSpan.innerText = `${user.score} pts`;
+
+                item.appendChild(nameSpan);
+                item.appendChild(scoreSpan);
+                leaderboardList.appendChild(item);
+            });
+        }
+
+        function handleLogin() {
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('passwordInput').value.trim();
+
+            if (!username || !password) {
+                loginError.innerText = 'กรุณากรอกชื่อและรหัสผ่าน';
+                return;
+            }
+
+            if (usersDB[username]) {
+                if (usersDB[username].password === password) {
+                    currentUser = { name: username, highScore: usersDB[username].highScore || 0 };
+                    startGame();
+                } else {
+                    loginError.innerText = 'รหัสผ่านไม่ถูกต้อง!';
+                }
+            } else {
+                usersDB[username] = { password: password, highScore: 0 };
+                localStorage.setItem('jumpGameUsersDB', JSON.stringify(usersDB));
+                currentUser = { name: username, highScore: 0 };
+                startGame();
+            }
+        }
+
+        function startGame() {
+            loginScreen.style.display = 'none';
+            userInfoDisplay.innerText = `ผู้เล่น: ${currentUser.name} | คะแนนสูงสุด: ${currentUser.highScore}`;
+            loginError.innerText = '';
+            gameStarted = true;
+            renderLeaderboard();
+            resetGame();
+        }
+
+        function logout() {
+            gameStarted = false;
+            gameOver = false;
+            currentUser = null;
+            userInfoDisplay.innerText = '';
+            document.getElementById('usernameInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            loginScreen.style.display = 'flex';
+            renderLeaderboard();
+        }
+
+        function createParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    size: Math.random() * 5 + 2,
+                    color: color,
+                    alpha: 1
+                });
+            }
+        }
+
+        function addFloatingText(text, x, y, color = '#FFD700') {
+            floatingTexts.push({
+                text: text,
+                x: x,
+                y: y,
+                vy: -1.5,
+                alpha: 1,
+                color: color
+            });
+        }
+
+        function jump() {
+            if (!gameOver && gameStarted) {
+                if (player.jumpCount < player.maxJumps) {
+                    player.velocityY = player.jumpPower;
+                    player.isGrounded = false;
+                    player.jumpCount++;
+                    createParticles(player.x + player.width / 2, player.y + player.height, '#FFF', 10);
+                }
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!gameStarted) return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                jump();
+            }
+            if (e.code === 'ArrowLeft') keys.left = true;
+            if (e.code === 'ArrowRight') keys.right = true;
+            if (e.code === 'ArrowDown') {
+                keys.down = true;
+                if (player.isGrounded) {
+                    player.isCrouching = true;
+                }
+            }
+            if (e.code === 'KeyR' && gameOver) resetGame();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft') keys.left = false;
+            if (e.code === 'ArrowRight') keys.right = false;
+            if (e.code === 'ArrowDown') {
+                keys.down = false;
+                player.isCrouching = false;
+            }
+        });
+
+        function handlePointerInput(e) {
+            if (!gameStarted) return;
+
+            // หากคลิกที่กล่อง/ช่องกรอกข้อมูลในหน้า Login จะไม่ทำงาน
+            if (loginScreen.contains(e.target)) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            if (gameOver) {
+                if (
+                    clickX >= restartBtn.x &&
+                    clickX <= restartBtn.x + restartBtn.width &&
+                    clickY >= restartBtn.y &&
+                    clickY <= restartBtn.y + restartBtn.height
+                ) {
+                    resetGame();
+                    return;
+                }
+                if (
+                    clickX >= switchUserBtn.x &&
+                    clickX <= switchUserBtn.x + switchUserBtn.width &&
+                    clickY >= switchUserBtn.y &&
+                    clickY <= switchUserBtn.y + switchUserBtn.height
+                ) {
+                    logout();
+                    return;
+                }
+            } else {
+                jump();
+            }
+        }
+
+        // เพิ่ม Event Listener ทั่วทั้งหน้าจอ (Pointerdown ครอบคลุมทั้ง เมาส์, ทัชสกรีน, และปากกา)
+        window.addEventListener('pointerdown', handlePointerInput);
+
+        function updatePlayerScore(finalScore) {
+            if (finalScore > currentUser.highScore) {
+                currentUser.highScore = finalScore;
+                usersDB[currentUser.name].highScore = finalScore;
+                localStorage.setItem('jumpGameUsersDB', JSON.stringify(usersDB));
+                userInfoDisplay.innerText = `ผู้เล่น: ${currentUser.name} | คะแนนสูงสุด: ${currentUser.highScore}`;
+            }
+            renderLeaderboard();
+        }
+
+        function getTop6Scores() {
+            const userArray = [];
+            for (let name in usersDB) {
+                userArray.push({ name: name, score: usersDB[name].highScore || 0 });
+            }
+            userArray.sort((a, b) => b.score - a.score);
+            return userArray.slice(0, 6);
+        }
+
+        function resetGame() {
+            player.x = 80;
+            player.y = 280;
+            player.velocityY = 0;
+            player.jumpCount = 0;
+            player.isCrouching = false;
+            obstacles.length = 0;
+            coins.length = 0;
+            particles.length = 0;
+            floatingTexts.length = 0;
+            obstacleTimer = 0;
+            coinTimer = 0;
+            score = 0;
+            gameOver = false;
+            update();
+        }
+
+        function spawnObstacle() {
+            const types = ['normal', 'tall', 'floating'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            let height = 35;
+            let width = 25;
+            let y = groundY - height;
+            let color = '#FF0055';
+
+            if (type === 'tall') {
+                height = 55;
+                y = groundY - height;
+                color = '#E040FB';
+            } else if (type === 'floating') {
+                height = 30;
+                y = groundY - 85;
+                color = '#00E5FF';
+            }
+
+            obstacles.push({ x: canvas.width, y, width, height, color, type });
+        }
+
+        function spawnCoin() {
+            coins.push({
+                x: canvas.width,
+                y: groundY - (Math.random() * 100 + 40),
+                radius: 10,
+                color: '#FFD700'
+            });
+        }
+
+        function checkCollision(rect1, rect2) {
+            return (
+                rect1.x < rect2.x + rect2.width &&
+                rect1.x + rect1.width > rect2.x &&
+                rect1.y < rect2.y + rect2.height &&
+                rect1.y + rect1.height > rect2.y
+            );
+        }
+
+        function update() {
+            if (gameOver || !gameStarted) return;
+
+            // จัดการย่อตัว
+            if (player.isCrouching) {
+                player.height = player.crouchHeight;
+            } else {
+                player.height = player.normalHeight;
+            }
+
+            // เคลื่อนที่ซ้าย-ขวา
+            if (keys.left) player.x -= player.speed;
+            if (keys.right) player.x += player.speed;
+
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+            // แรงโน้มถ่วง
+            player.velocityY += player.gravity;
+            player.y += player.velocityY;
+
+            if (player.y + player.height >= groundY) {
+                player.y = groundY - player.height;
+                player.velocityY = 0;
+                player.isGrounded = true;
+                player.jumpCount = 0;
+            }
+
+            // สร้างฝุ่นตอนวิ่ง
+            if (player.isGrounded && Math.random() < 0.3) {
+                particles.push({
+                    x: player.x,
+                    y: groundY - 2,
+                    vx: -Math.random() * 2 - 1,
+                    vy: -Math.random() * 1,
+                    size: Math.random() * 4 + 1,
+                    color: '#AAA',
+                    alpha: 0.6
+                });
+            }
+
+            // สปอว์นสิ่งกีดขวาง & เหรียญ
+            obstacleTimer++;
+            if (obstacleTimer % 85 === 0) spawnObstacle();
+
+            coinTimer++;
+            if (coinTimer % 120 === 0) spawnCoin();
+
+            // อัปเดตเมฆ
+            clouds.forEach(cloud => {
+                cloud.x -= cloud.speed;
+                if (cloud.x + cloud.radius * 2 < 0) cloud.x = canvas.width + cloud.radius;
+            });
+
+            // อัปเดตสิ่งกีดขวาง
+            const currentSpeed = 5 + Math.floor(score / 100) * 0.5;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].x -= currentSpeed;
+
+                if (checkCollision(player, obstacles[i])) {
+                    gameOver = true;
+                    createParticles(player.x + player.width / 2, player.y + player.height / 2, '#FF0055', 25);
+                    updatePlayerScore(score);
+                }
+
+                if (obstacles[i].x + obstacles[i].width < 0) {
+                    obstacles.splice(i, 1);
+                    score += 10;
+                }
+            }
+
+            // อัปเดตเหรียญ
+            for (let i = coins.length - 1; i >= 0; i--) {
+                coins[i].x -= currentSpeed;
+
+                const distX = (player.x + player.width / 2) - coins[i].x;
+                const distY = (player.y + player.height / 2) - coins[i].y;
+                const distance = Math.sqrt(distX * distX + distY * distY);
+
+                if (distance < player.width / 2 + coins[i].radius) {
+                    score += 25;
+                    addFloatingText('+25', coins[i].x, coins[i].y, '#FFD700');
+                    createParticles(coins[i].x, coins[i].y, '#FFD700', 12);
+                    coins.splice(i, 1);
+                    continue;
+                }
+
+                if (coins[i].x + coins[i].radius < 0) {
+                    coins.splice(i, 1);
+                }
+            }
+
+            // อัปเดตเอฟเฟกต์พาร์ติเคิล
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.03;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            // อัปเดตข้อความลอย
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy;
+                ft.alpha -= 0.02;
+                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+            }
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. พื้นหลัง Dynamic Gradient
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGradient.addColorStop(0, '#1a0933');
+            bgGradient.addColorStop(1, '#3b1566');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. วาดเมฆ
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            clouds.forEach(cloud => {
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.radius, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 20, cloud.y - 10, cloud.radius * 0.7, 0, Math.PI * 2);
+                ctx.arc(cloud.x - 20, cloud.y - 5, cloud.radius * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 3. วาดพื้นดินพร้อมหญ้าแบบมีแสง
+            const groundGradient = ctx.createLinearGradient(0, groundY, 0, canvas.height);
+            groundGradient.addColorStop(0, '#00E676');
+            groundGradient.addColorStop(0.15, '#1b5e20');
+            groundGradient.addColorStop(1, '#0d3b11');
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+            // เส้นขอบพื้นเรืองแสง
+            ctx.strokeStyle = '#69F0AE';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.stroke();
+
+            // 4. วาดเหรียญทอง
+            coins.forEach(coin => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
+                ctx.fillStyle = coin.color;
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 10;
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 5. วาดตัวละครผู้เล่น
+            ctx.save();
+            ctx.fillStyle = player.color;
+            ctx.shadowColor = player.color;
+            ctx.shadowBlur = 12;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // วาดตาตัวละครให้ดูมีชีวิต
+            ctx.fillStyle = '#FFF';
+            ctx.fillRect(player.x + player.width - 10, player.y + 8, 5, 5);
+            ctx.restore();
+
+            // 6. วาดสิ่งกีดขวาง (มีลวดลาย)
+            obstacles.forEach(obs => {
+                ctx.save();
+                ctx.fillStyle = obs.color;
+                ctx.shadowColor = obs.color;
+                ctx.shadowBlur = 8;
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.fillRect(obs.x + 3, obs.y + 3, obs.width - 6, 4);
+                ctx.restore();
+            });
+
+            // 7. วาดพาร์ติเคิลเอฟเฟกต์
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                ctx.restore();
+            });
+
+            // 8. ข้อความลอย (Floating Text)
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.fillStyle = ft.color;
+                ctx.font = 'bold 18px Kanit';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            // 9. แสดงคะแนนปัจจุบัน
+            ctx.fillStyle = '#FFF';
+            ctx.font = 'bold 22px Kanit';
+            ctx.textAlign = 'left';
+            ctx.fillText(`SCORE: ${score}`, 25, 40);
+
+            // 10. Game Over Screen
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(10, 5, 20, 0.88)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#FF5252';
+                ctx.font = '800 52px Kanit';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', canvas.width / 2, 170);
+
+                ctx.fillStyle = '#FFF';
+                ctx.font = '20px Kanit';
+                ctx.fillText(`คะแนนที่คุณทำได้: ${score} คะแนน`, canvas.width / 2, 225);
+
+                // ปุ่มเล่นอีกครั้ง
+                restartBtn.x = canvas.width / 2 - 150;
+                ctx.fillStyle = '#00E676';
+                ctx.fillRect(restartBtn.x, restartBtn.y, restartBtn.width, restartBtn.height);
+
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 16px Kanit';
+                ctx.textAlign = 'center';
+                ctx.fillText('เล่นอีกครั้ง (R)', restartBtn.x + restartBtn.width / 2, restartBtn.y + 28);
+
+                // ปุ่มสลับบัญชี
+                switchUserBtn.x = canvas.width / 2 + 10;
+                ctx.fillStyle = '#FF9800';
+                ctx.fillRect(switchUserBtn.x, switchUserBtn.y, switchUserBtn.width, switchUserBtn.height);
+
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 16px Kanit';
+                ctx.textAlign = 'center';
+                ctx.fillText('สลับบัญชี', switchUserBtn.x + switchUserBtn.width / 2, switchUserBtn.y + 28);
+
+                ctx.textAlign = 'left';
+            }
+        }
+
+        renderLeaderboard();
+        draw();
+    </script>
+</body>
+</html>
